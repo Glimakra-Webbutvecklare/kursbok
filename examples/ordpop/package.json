@@ -1,0 +1,15 @@
+{
+  "name": "ordpop-kursprojekt",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "echo": "node server.js echo",
+    "chat": "node server.js chat",
+    "local": "node server.js local",
+    "game": "node server.js game",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ws": "8.22.0"
+  }
+}

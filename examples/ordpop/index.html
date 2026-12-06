@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ordpop</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Ordpop</h1>
+    <p id="connection" class="status" role="status">Laddar …</p>
+    <form id="join" hidden>
+      <label for="name">Visningsnamn</label>
+      <input id="name" required maxlength="24" autocomplete="off">
+      <button>Gå med</button>
+    </form>
+    <div class="columns">
+      <section id="game" hidden aria-labelledby="game-title">
+        <h2 id="game-title">Spelplan</h2>
+        <p id="phase" class="status" role="status"></p>
+        <p id="clock"></p>
+        <canvas id="board" width="720" height="210" aria-hidden="true"></canvas>
+        <h3>Aktiva ord</h3>
+        <ul id="words" aria-live="polite"></ul>
+        <h3>Poäng</h3>
+        <ul id="scores"></ul>
+        <form id="guess">
+          <label for="word">Skriv ett ord från spelplanen</label>
+          <input id="word" required maxlength="40" autocomplete="off" spellcheck="false" autocapitalize="off" disabled>
+          <button id="guess-button" disabled>Skicka svar</button>
+        </form>
+        <p id="feedback" class="status" role="status"></p>
+      </section>
+      <section id="chat" hidden aria-labelledby="chat-title">
+        <h2 id="chat-title">Spelchatt</h2>
+        <p id="presence"></p>
+        <ol id="messages" role="log" aria-label="Meddelanden"></ol>
+        <form id="chat-form">
+          <label for="chat-text">Chattmeddelande</label>
+          <input id="chat-text" required maxlength="200" autocomplete="off" disabled>
+          <button id="chat-button" disabled>Skicka till chatten</button>
+        </form>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

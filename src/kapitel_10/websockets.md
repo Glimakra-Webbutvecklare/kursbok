@@ -1,90 +1,52 @@
-# WebSockets
+# WebSockets: från anslutning till eko
 
-## Vad är WebSockets?
-WebSockets är ett kommunikationsprotokoll som möjliggör dubbelriktad, fullständig kommunikation mellan en webbläsare (klient) och en server över en enda, långvarig anslutning. Till skillnad från traditionell HTTP, där klienten måste initiera varje förfrågan, kan både klient och server skicka data när som helst efter att anslutningen har etablerats.
+I Ordpop måste servern kunna tala om för båda spelarna att en ballong har försvunnit, även om bara en av dem skickade ett svar. En **WebSocket** är en långlivad anslutning som låter båda sidor skicka meddelanden när de har något att säga.
 
-## HTTP vs WebSockets
-- **HTTP**:
-  - Klient-initierad kommunikation
-  - Ny anslutning för varje förfrågan
-  - Stateless (tillståndslös)
-  - Högre overhead för upprepade förfrågningar
+## HTTP, WebSockets och SSE
 
-- **WebSockets**:
-  - Dubbelriktad kommunikation
-  - Permanent anslutning
-  - Stateful (tillståndsfull)
-  - Minimal overhead efter initial anslutning
-  - Realtidskommunikation
+Med vanlig HTTP startar klienten en förfrågan och servern svarar. Flera förfrågningar kan återanvända samma nätverksanslutning; det är inte samma sak som att servern får skicka fristående meddelanden när den vill. Du kan fråga efter uppdateringar med jämna mellanrum (*polling*), men varje fråga får ett eget svar även om inget har hänt. Med [Server-Sent Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) kan servern strömma uppdateringar till klienten via HTTP. Det kan räcka för en resultattavla som bara läser data. WebSockets passar här eftersom båda sidor ofta behöver skicka nya meddelanden.
 
-## Hur fungerar WebSockets?
-1. **Handshake**: Klienten initierar en WebSocket-anslutning genom en HTTP-uppgradering
-2. **Protokollbyte**: Efter lyckad handshake övergår kommunikationen till WebSocket-protokollet
-3. **Dataöverföring**: Både klient och server kan skicka meddelanden när som helst
-4. **Frames**: Data skickas i form av "frames" som kan innehålla text eller binär data
+I vårt exempel börjar anslutningen med en HTTP/1.1-förfrågan om protokollbyte (*handshake*). Servern svarar `101 Switching Protocols`. Därefter färdas WebSocket-meddelanden över anslutningen i ramar (*frames*). I JavaScript får du ett `message`-event för ett mottaget meddelande; du behöver inte sätta ihop ramarna själv.
 
-## Hur använder man WebSockets?
-### Klientsidan (JavaScript):
-```javascript
-const socket = new WebSocket('ws://server.example.com');
+## Kör och följ ett meddelande
 
-socket.onopen = () => {
-    console.log('Ansluten till servern');
-    socket.send('Hej från klienten!');
-};
+[Följ installationen på startsidan](index.md) och kör `npm run echo`. Öppna `http://127.0.0.1:3000`, skriv en text och tryck på **Skicka**. Förväntat: sidan visar exempelvis `Servern svarade: Hej!`.
 
-socket.onmessage = (event) => {
-    console.log('Meddelande från server:', event.data);
-};
+```js
+// Utdrag ur echo.html. openSocket() öppnar den lokala WebSocket-adressen /ws.
+const socket = openSocket();
 
-socket.onclose = () => {
-    console.log('Anslutningen stängdes');
-};
-```
-
-### Serversidan (Node.js exempel med ws):
-```javascript
-const WebSocket = require('ws');
-const wss = new WebSocket.Server({ port: 8080 });
-
-wss.on('connection', (ws) => {
-    ws.on('message', (message) => {
-        console.log('Mottaget:', message);
-        ws.send('Servern svarar!');
-    });
+socket.addEventListener('message', ({ data }) => {
+  document.getElementById('reply').textContent = `Servern svarade: ${data}`;
 });
+
+// När användaren skickar formuläret:
+if (socket.readyState === WebSocket.OPEN) socket.send(input.value);
 ```
 
-## Exempel på WebSockets
-Vanliga användningsområden inkluderar:
-- Chatt-applikationer
-- Realtidsspel
-- Aktiekurser och finansiell data
-- Kollaborativa redigeringsverktyg
-- Live-uppdateringar på sociala medier
-- IoT-enheter och sensorer
+Serverns del är ännu enklare: den svarar på **samma** anslutning som den fick meddelandet ifrån.
 
-## Nackdelar med WebSockets
-- Kräver mer serverresurser på grund av permanenta anslutningar
-- Kan vara svårare att skala horisontellt
-- Behöver hantera återanslutning vid nätverksproblem
-- Mindre standardiserad caching jämfört med HTTP
-- Kan kräva särskild konfiguration för proxies och lastbalanserare
+```js
+// Utdrag ur serverns meddelandehanterare i ekoläget.
+if (mode === 'echo') {
+  if (ws.readyState === WebSocket.OPEN) ws.send(raw);
+  return;
+}
+```
 
-## Alternativ till WebSockets
-1. **Server-Sent Events (SSE)**
-   - Enkelriktad server-till-klient kommunikation
-   - Använder vanlig HTTP
-   - Enklare att implementera
+Öppna utvecklarverktygen och välj **Network → WS → Messages** (namnen kan variera). Ladda om sidan om inget syns. Öppna `/ws` och leta efter samma text i båda riktningarna. Öppna sedan en andra flik. Om du skickar i flik A ska flik B **inte** få ekot.
 
-2. **Long Polling**
-   - Klienten gör upprepade HTTP-förfrågningar
-   - Fungerar med äldre webbläsare
-   - Högre latens och overhead
+| Händelse | Vad klienten gör |
+| --- | --- |
+| `open` | Visar att anslutningen är öppen och aktiverar skicka-knappen. |
+| `message` | Tar emot och visar svaret. |
+| `error` | Visar ett anslutningsfel. |
+| `close` | Stänger av skicka-knappen och visar att förbindelsen brutits. |
 
-3. **HTTP/2 Server Push**
-   - Del av HTTP/2-standarden
-   - Servern kan proaktivt skicka resurser
-   - Begränsad till HTTP-semantik
+Prova att stoppa servern. Knappen ska bli inaktiv. Starta servern igen och ladda om sidan. Anslutningen är långlivad, inte permanent, och den öppnas inte automatiskt igen av webbläsarens WebSocket-API.
 
+## Lokalt och publicerat är olika miljöer
 
+I övningen används `ws://` på den egna datorn. För en publicerad HTTPS-sida använder du `wss://`. Klientens `openSocket()` väljer protokoll utifrån sidans adress, men det ersätter inte serverkonfigurationen: kursservern är avsiktligt lokal. En publicerad spelserver behöver bland annat TLS, kontroll av tillåtna ursprung och begränsning av trafik. GitHub Pages kan publicera kursboken och dess filer, men kör inte en Node.js-server åt dig.
+
+**Nästa steg:** [Låt två spelare chatta på samma server](chat.md).

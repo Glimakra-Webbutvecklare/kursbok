@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WebSocket-eko</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>WebSocket-eko</h1>
+    <p id="status" role="status">Ansluter …</p>
+    <form id="echo">
+      <label for="text">Text till servern</label>
+      <input id="text" required maxlength="200">
+      <button id="send" disabled>Skicka</button>
+    </form>
+    <p id="reply" role="status"></p>
+  </main>
+  <script type="module">
+    import { openSocket } from './socket.js';
+    const socket = openSocket();
+    const status = document.getElementById('status');
+    const button = document.getElementById('send');
+    const input = document.getElementById('text');
+
+    socket.addEventListener('open', () => {
+      status.textContent = 'Ansluten';
+      button.disabled = false;
+    });
+    socket.addEventListener('message', ({ data }) => {
+      document.getElementById('reply').textContent = `Servern svarade: ${data}`;
+    });
+    socket.addEventListener('error', () => { status.textContent = 'Anslutningsfel'; });
+    socket.addEventListener('close', () => {
+      status.textContent = 'Frånkopplad';
+      button.disabled = true;
+    });
+    document.getElementById('echo').addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (socket.readyState === WebSocket.OPEN) socket.send(input.value);
+    });
+  </script>
+</body>
+</html>

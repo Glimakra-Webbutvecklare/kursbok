@@ -1,397 +1,58 @@
-# Bygga en chattapplikation
+# Spelchatten: från en flik till två
 
-## Introduktion
-En chattapplikation är ett utmärkt exempel på realtidskommunikation på webben. Vi kommer att använda native WebSockets för att bygga en interaktiv chattapplikation med flera funktioner.
+Ekoövningen skickade bara tillbaka text till avsändaren. I Ordpop ska båda spelarna kunna hälsa före rundan, skriva under matchen och tacka efteråt. Därför behöver servern veta **vem som är med** och kunna skicka ett meddelande till flera anslutningar (*broadcast*).
 
-## WebSocket Setup
+## Kör chatten
 
-### Installation
-```bash
-npm install ws
-```
+Stoppa ekoservern och kör `npm run chat` från `examples/ordpop/`. Öppna `http://127.0.0.1:3000` i två flikar. Gå med som **Ada** respektive **Bo**. När Ada skickar `Hej!` ska meddelandet visas till höger hos Ada, märkt **Du**, och till vänster hos Bo, märkt **Ada**. Stäng Bos flik. Den ska försvinna från listan över anslutna, och Ada ska få besked i chatten.
 
-### Grundläggande konfiguration
-```javascript
-// Server (Node.js med ws library)
-const WebSocket = require('ws');
-const wss = new WebSocket.Server({ port: 3000 });
+## Ett format för meddelanden
 
-wss.on('connection', (ws) => {
-  console.log('En användare anslöt');
-  
-  ws.on('message', (message) => {
-    const data = JSON.parse(message);
-    console.log('Mottaget meddelande:', data);
-    
-    // Broadcast till alla anslutna klienter
-    wss.clients.forEach((client) => {
-      if (client.readyState === WebSocket.OPEN) {
-        client.send(JSON.stringify(data));
-      }
-    });
-  });
-  
-  ws.on('close', () => {
-    console.log('En användare kopplades från');
-  });
-});
+En WebSocket kan transportera text. För att skilja på namn och chatt skickar vi JavaScript-objekt som **JSON**: `JSON.stringify` före sändning och `JSON.parse` vid mottagning. Fältet `type` avgör vilken kod som hanterar meddelandet.
 
-console.log('WebSocket server körs på port 3000');
+| Riktning | Exempel | Betydelse |
+| --- | --- | --- |
+| Klient → server | `{ "type": "join", "name": "Ada" }` | Jag vill gå med under det här visningsnamnet. |
+| Server → en klient | `{ "type": "joined", "id": "…" }` | Du är med; här är ditt tilldelade ID. |
+| Klient → server | `{ "type": "chat", "text": "Hej!" }` | Jag vill skicka den här texten. |
+| Server → rummet | `{ "type": "chat", "senderId": "…", "name": "Ada", "text": "Hej!" }` | Visa ett meddelande från den här spelaren. |
 
-// Klient
-const socket = new WebSocket('ws://localhost:3000');
+Servern skickar även `presence` vid förändringar i deltagarlistan, `notice` när någon lämnar och `error` till avsändaren om ett meddelande avvisas.
 
-socket.onopen = () => {
-  console.log('Ansluten till servern');
-};
+## Servern kopplar namn till anslutning
 
-socket.onmessage = (event) => {
-  const data = JSON.parse(event.data);
-  console.log('Meddelande mottaget:', data);
-};
+Servern lagrar ett ID och visningsnamn för varje anslutning i en `Map`, med WebSocket-objektet som nyckel. När ett chattmeddelande kommer använder servern namnet från den mappen, inte ett namn i chattmeddelandet. Ett visningsnamn är inte ett konto eller en verifierad identitet.
 
-socket.onclose = () => {
-  console.log('Anslutningen stängdes');
-};
+```js
+// Utdrag ur server.js: här är JSON redan tolkat och kontrollerat.
+const player = players.get(ws);
+if (!player) return fail('Gå med med ett visningsnamn först.');
 
-socket.onerror = (error) => {
-  console.log('WebSocket-fel:', error);
-};
-```
-
-## Broadcast Messages
-Broadcast-meddelanden låter oss skicka meddelanden till alla anslutna klienter.
-
-```javascript
-// Server
-const users = new Map(); // Hålla koll på anslutna användare
-
-wss.on('connection', (ws) => {
-  ws.on('message', (message) => {
-    try {
-      const data = JSON.parse(message);
-      
-      if (data.type === 'chat_message') {
-        // Skicka till alla anslutna klienter
-        broadcastMessage(data);
-      }
-    } catch (error) {
-      console.error('Fel vid parsning av meddelande:', error);
-    }
-  });
-});
-
-function broadcastMessage(messageData) {
-  const messageString = JSON.stringify(messageData);
-  
-  wss.clients.forEach((client) => {
-    if (client.readyState === WebSocket.OPEN) {
-      client.send(messageString);
-    }
-  });
-}
-
-// Klient
-function sendMessage(text) {
-  if (socket.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify({
-      type: 'chat_message',
-      message: text,
-      timestamp: Date.now()
-    }));
+if (message.type === 'chat') {
+  const text = typeof message.text === 'string' ? message.text.trim() : '';
+  if (!text || text.length > 200) {
+    return fail('Skriv ett chattmeddelande på 1–200 tecken.');
   }
+  broadcast({ type: 'chat', senderId: player.id, name: player.name, text });
+  return;
 }
 ```
 
-## Private Messaging
-Privata meddelanden möjliggör kommunikation mellan specifika användare.
+`broadcast` går igenom alla spelare som har gått med i rummet, inklusive avsändaren. Serverns `send` kontrollerar att anslutningen fortfarande är öppen. När någon kopplar från tas anslutningen bort ur mappen. Ofullständig eller ogiltig JSON och okända meddelandetyper avvisas. Även om HTML-fältet redan har en maxlängd behöver **servern** kontrollera längden igen.
 
-```javascript
-// Server
-const connectedUsers = new Map(); // ws -> användarinfo
+## Klienten visar text på ett säkert sätt
 
-wss.on('connection', (ws) => {
-  ws.on('message', (message) => {
-    try {
-      const data = JSON.parse(message);
-      
-      if (data.type === 'user_join') {
-        // Registrera användare
-        connectedUsers.set(ws, {
-          id: data.userId,
-          username: data.username
-        });
-      } else if (data.type === 'private_message') {
-        // Skicka privat meddelande
-        sendPrivateMessage(data.targetUserId, data.message, ws);
-      }
-    } catch (error) {
-      console.error('Fel vid hantering av meddelande:', error);
-    }
-  });
-  
-  ws.on('close', () => {
-    connectedUsers.delete(ws);
-  });
-});
-
-function sendPrivateMessage(targetUserId, message, senderWs) {
-  const sender = connectedUsers.get(senderWs);
-  
-  // Hitta målklienten
-  for (const [clientWs, userInfo] of connectedUsers) {
-    if (userInfo.id === targetUserId) {
-      if (clientWs.readyState === WebSocket.OPEN) {
-        clientWs.send(JSON.stringify({
-          type: 'private_message',
-          from: sender.username,
-          message: message,
-          timestamp: Date.now()
-        }));
-      }
-      break;
-    }
-  }
+```js
+// Förkortat utdrag ur app.js.
+function appendMessage(text) {
+  const item = document.createElement('li');
+  item.textContent = text;
+  document.getElementById('messages').append(item);
 }
 ```
 
-## Online Status
-Hantering av användarstatus för att visa vilka som är online.
+Klienten jämför meddelandets `senderId` med sitt eget ID från `joined` för att placera egna meddelanden till höger. Jämför inte visningsnamnen: två spelare kan ha samma namn. Med `textContent` eller en textnod visas tecken som `<` och `>` som text. `innerHTML` skulle i stället tolka innehållet som HTML, vilket är olämpligt för användartext. Prova att chatta `Hej <världen>` och kontrollera att hela texten visas.
 
-```javascript
-// Server
-const onlineUsers = new Map();
+**Att behålla i Ordpop:** spelet använder samma två chattmeddelanden och samma visning av chatten. Svarsfältet och chattfältet har varsitt formulär; Enter skickar bara det formulär som har fokus.
 
-wss.on('connection', (ws) => {
-  ws.on('message', (message) => {
-    try {
-      const data = JSON.parse(message);
-      
-      if (data.type === 'user_join') {
-        onlineUsers.set(ws, {
-          id: data.userId,
-          username: data.username,
-          joinedAt: Date.now()
-        });
-        
-        // Skicka uppdaterad användarlista till alla
-        broadcastUserList();
-      }
-    } catch (error) {
-      console.error('Fel:', error);
-    }
-  });
-  
-  ws.on('close', () => {
-    onlineUsers.delete(ws);
-    broadcastUserList();
-  });
-});
-
-function broadcastUserList() {
-  const userList = Array.from(onlineUsers.values());
-  const message = JSON.stringify({
-    type: 'user_list',
-    users: userList
-  });
-  
-  wss.clients.forEach((client) => {
-    if (client.readyState === WebSocket.OPEN) {
-      client.send(message);
-    }
-  });
-}
-
-// Klient
-socket.onmessage = (event) => {
-  const data = JSON.parse(event.data);
-  
-  if (data.type === 'user_list') {
-    updateUserList(data.users);
-  }
-};
-
-function updateUserList(users) {
-  const userListElement = document.getElementById('user-list');
-  userListElement.innerHTML = '';
-  
-  users.forEach(user => {
-    const userElement = document.createElement('div');
-    userElement.textContent = user.username;
-    userElement.classList.add('online-user');
-    userListElement.appendChild(userElement);
-  });
-}
-```
-
-## Praktisk Implementation
-
-### Chattgränssnitt
-```html
-<div class="chat-container">
-  <div class="users-list">
-    <h3>Online användare</h3>
-    <div id="user-list">
-      <!-- Online användare visas här -->
-    </div>
-  </div>
-  <div class="chat-messages" id="chat-messages">
-    <!-- Meddelanden visas här -->
-  </div>
-  <form class="message-form" id="message-form">
-    <input type="text" id="message-input" placeholder="Skriv ett meddelande..." required>
-    <button type="submit">Skicka</button>
-  </form>
-</div>
-```
-
-### Komplett klient-implementation
-```javascript
-class ChatClient {
-  constructor() {
-    this.socket = null;
-    this.username = null;
-    this.userId = null;
-    this.setupEventListeners();
-  }
-  
-  connect(username) {
-    this.username = username;
-    this.userId = Math.random().toString(36).substr(2, 9);
-    
-    this.socket = new WebSocket('ws://localhost:3000');
-    
-    this.socket.onopen = () => {
-      console.log('Ansluten till chat');
-      this.joinChat();
-    };
-    
-    this.socket.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      this.handleMessage(data);
-    };
-    
-    this.socket.onclose = () => {
-      console.log('Frånkopplad från chat');
-      this.displaySystemMessage('Anslutningen förlorad');
-    };
-    
-    this.socket.onerror = (error) => {
-      console.error('WebSocket-fel:', error);
-      this.displaySystemMessage('Fel vid anslutning');
-    };
-  }
-  
-  joinChat() {
-    this.sendMessage({
-      type: 'user_join',
-      userId: this.userId,
-      username: this.username
-    });
-  }
-  
-  sendMessage(messageData) {
-    if (this.socket && this.socket.readyState === WebSocket.OPEN) {
-      this.socket.send(JSON.stringify(messageData));
-    }
-  }
-  
-  sendChatMessage(text) {
-    this.sendMessage({
-      type: 'chat_message',
-      message: text,
-      username: this.username,
-      timestamp: Date.now()
-    });
-  }
-  
-  handleMessage(data) {
-    switch (data.type) {
-      case 'chat_message':
-        this.displayChatMessage(data.username, data.message);
-        break;
-      case 'user_list':
-        this.updateUserList(data.users);
-        break;
-      case 'private_message':
-        this.displayPrivateMessage(data.from, data.message);
-        break;
-    }
-  }
-  
-  displayChatMessage(username, message) {
-    const messagesContainer = document.getElementById('chat-messages');
-    const messageElement = document.createElement('div');
-    messageElement.classList.add('message');
-    
-    const time = new Date().toLocaleTimeString();
-    messageElement.innerHTML = `
-      <span class="timestamp">${time}</span>
-      <span class="username">${username}:</span>
-      <span class="text">${message}</span>
-    `;
-    
-    messagesContainer.appendChild(messageElement);
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
-  }
-  
-  displaySystemMessage(message) {
-    const messagesContainer = document.getElementById('chat-messages');
-    const messageElement = document.createElement('div');
-    messageElement.classList.add('system-message');
-    messageElement.textContent = message;
-    
-    messagesContainer.appendChild(messageElement);
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
-  }
-  
-  setupEventListeners() {
-    document.getElementById('message-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const input = document.getElementById('message-input');
-      const message = input.value.trim();
-      
-      if (message) {
-        this.sendChatMessage(message);
-        input.value = '';
-      }
-    });
-  }
-}
-
-// Användning
-const chatClient = new ChatClient();
-
-// Anslut med användarnamn
-function joinChat() {
-  const username = document.getElementById('username-input').value.trim();
-  if (username) {
-    chatClient.connect(username);
-  }
-}
-```
-
-
-## Best Practices
-- Säkerställ datavalidering på både klient och server
-- Implementera meddelandehistorik med databas
-- Använd SSL/TLS för säker kommunikation i produktion
-
-## Säkerhetsaspekter
-- **Input validation**: Validera alla inkommande meddelanden
-- **Rate limiting**: Begränsa antal meddelanden per användare
-- **Sanitization**: Rensa användarinput för att förhindra XSS
-- **Authentication**: Implementera användarautentisering
-- **SSL/TLS**: Använd wss:// för krypterad kommunikation
-
-## Övning
-Skapa en enkel chattapplikation med följande funktioner:
-1. Användarregistrering med nickname
-2. Allmän chatt där alla kan se meddelanden
-3. Online-status för användare
-4. Möjlighet att skicka privata meddelanden
-5. Meddelandehistorik som sparas i 24 timmar
-
-För inspiration på hur man kan strukturera kod och hantera events, se exemplet på DOM-manipulation och events i kapitel 4.
-
-För att hantera användarautentisering kan du använda liknande metoder som i demo-appen från kapitel 9.
+**Nästa steg:** [Rita den lokala spelplanen med Canvas](canvas.md).
