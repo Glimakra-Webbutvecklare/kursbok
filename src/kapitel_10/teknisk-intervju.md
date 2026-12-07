@@ -32,4 +32,10 @@ Utgå från det spel du har byggt. Öppna vid behov två flikar och visa vad som
 
 ## Avslutande demonstration
 
-Spela en kort match medan någon tittar. Visa en uppdatering i utvecklarverktygen och följ den från **klientens avsikt → serverns beslut → båda klienternas vy**. Det är samma mönster du kan använda när du bygger andra realtidsfunktioner, inte bara spel.
+Visa ett rätt svar i `npm run game` medan någon tittar:
+
+1. Öppna **Network → WS** i båda flikarnas utvecklarverktyg innan du laddar spelet. Gå med i båda, välj anslutningen `/ws` och öppna **Messages**.
+2. Säg vad du förväntar dig att se i respektive flik. Skriv sedan ett aktivt ord i flik A:s svarsfält.
+3. Peka ut utgående `guess` och inkommande `guess_result` och `state` i flik A. I flik B kommer bara `state` för det svaret. Visa att den nya poängen och spelplanen stämmer överens i båda flikarna och att bara A får återkopplingen **Rätt! Du fick poäng.**
+
+Förklara varför meddelandena har olika mottagare: `guess_result` är personlig återkoppling, medan `state` beskriver det båda behöver se. Vad skulle du förvänta dig i flik B om A i stället skickade ett ord som inte finns på spelplanen mitt under matchen?

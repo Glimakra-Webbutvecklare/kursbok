@@ -28,11 +28,44 @@ ctx.fillText('sol', 120, 90);
 
 ## Från en bild till tre spelobjekt
 
-Låt varje ballong ha data för `id`, `slot`, `word` och `points`. Med platserna `0`, `1` och `2` kan x-positionen räknas ut som `120 + slot * 240`. När spelplanen ändras:
+Låt varje ballong ha data för `id`, `slot`, `word` och `points`. `id` identifierar ballongen; `slot` anger dess plats. En ny ballong kan ta över platsen men får ett nytt `id`.
 
-1. Rensa ritytan med `ctx.clearRect(0, 0, canvas.width, canvas.height)`.
-2. Loopa över aktiva ballonger och rita en ellips, ordet och poängvärdet.
-3. Visa även ord och poäng i HTML. Då behöver inte en spelare läsa pixlarna i Canvas för att ta del av informationen.
+![Canvas med origo uppe till vänster. Ballongernas centrum ligger på x 120, 360 och 600, alla med y 92.](ordpop-canvas-koordinater.svg)
+
+Formeln `120 + slot * 240` placerar ballongernas centrum med lika stora mellanrum. Byt ut JavaScript-exemplet ovan mot det här och behåll samma `<canvas>`:
+
+```js
+const balloons = [
+  { id: 1, slot: 0, word: 'sol', points: 1 },
+  { id: 2, slot: 1, word: 'nyckel', points: 2 },
+  { id: 3, slot: 2, word: 'självständighet', points: 3 },
+];
+
+function drawBalloon(ctx, { slot, word, points }) {
+  const x = 120 + slot * 240;
+  ctx.beginPath();
+  ctx.ellipse(x, 92, 110, 70, 0, 0, 2 * Math.PI);
+  ctx.fillStyle = '#c8edff';
+  ctx.fill();
+  ctx.fillStyle = '#182030';
+  ctx.textAlign = 'center';
+  ctx.font = '20px system-ui';
+  ctx.fillText(word, x, 90, 188);
+  ctx.font = '16px system-ui';
+  ctx.fillText(`${points} p`, x, 117);
+}
+
+function drawBoard(canvas, balloons) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (const data of balloons) drawBalloon(ctx, data);
+}
+
+const canvas = document.getElementById('board');
+drawBoard(canvas, balloons);
+```
+
+Prova att anropa `drawBoard(canvas, balloons.filter(({ slot }) => slot !== 1))` efter sista raden. Mitten blir tom, men den sista ballongen stannar på sin plats. I spelet kommer den nya listan från spellogiken. Visa samma ord och poäng i en HTML-lista, så att informationen också går att läsa utan Canvas.
 
 ## Ta emot ett svar i HTML
 

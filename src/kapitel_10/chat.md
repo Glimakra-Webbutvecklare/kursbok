@@ -17,6 +17,23 @@ En WebSocket kan transportera text. För att skilja på namn och chatt skickar v
 | Klient → server | `{ "type": "chat", "text": "Hej!" }` | Jag vill skicka den här texten. |
 | Server → rummet | `{ "type": "chat", "senderId": "…", "name": "Ada", "text": "Hej!" }` | Visa ett meddelande från den här spelaren. |
 
+Så här färdas `Hej!` när båda redan har gått med. Till skillnad från ekot skickas svaret **både** till avsändarens anslutning och till den andra anslutningen.
+
+```mermaid
+sequenceDiagram
+    participant A as Adas flik
+    participant S as Server
+    participant B as Bos flik
+    A->>S: chat med texten Hej!
+    S->>S: Hämta namn och ID för Adas anslutning
+    S-->>A: chat med Adas ID, namn och text
+    S-->>B: Samma chat-meddelande
+    Note over A: Visar Du
+    Note over B: Visar Ada
+```
+
+Båda får samma `senderId`, men bara Ada har fått det ID:t som sitt eget i `joined`. Därför blir samma text märkt **Du** i ena fliken och **Ada** i den andra.
+
 Servern skickar även `presence` vid förändringar i deltagarlistan, `notice` när någon lämnar och `error` till avsändaren om ett meddelande avvisas.
 
 ## Servern kopplar namn till anslutning

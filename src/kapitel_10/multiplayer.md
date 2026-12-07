@@ -14,6 +14,16 @@ Chatten använder precis samma `join`, `chat` och `presence` som tidigare. Det n
 | `running` – matchen pågår | På | På |
 | `finished` – resultat visas | Av | På |
 
+```mermaid
+flowchart TD
+    W[Väntar] -->|Den andra spelaren går med| R[Matchen pågår]
+    R -->|Tiden är ute eller alla ord är tagna| F[Resultat visas]
+    R -->|En spelare lämnar| W
+    F -->|En spelare lämnar| W
+```
+
+Det är **servern** som byter fas. Klienterna aktiverar eller stänger av svarsfältet när de får den nya fasen i ett `state`-meddelande.
+
 ## 2. Låt klienten skicka ett ord, inte en poäng
 
 Klienten skickar exempelvis `{ "type": "guess", "word": "sol" }`. Servern använder spelarens ID från anslutningen och slår upp ordets poäng i sitt eget tillstånd. Den ignorerar extra fält som påstår att svaret är värt fler poäng. Ord jämförs utan hänsyn till stora och små bokstäver. Omgivande blanksteg tas bort, och Unicode normaliseras så att till exempel två sätt att skriva tecknet `å` jämförs lika. Däremot är `a` och `å` olika bokstäver.

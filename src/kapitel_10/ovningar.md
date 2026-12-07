@@ -47,19 +47,28 @@ Lägg till `guess` och `state` i ditt WebSocket-protokoll utan att ta bort chatt
 
 **Klart när:** två flikar ser samma aktiva ord och poäng. Vid väntan och efter slutsignalen är ordsvaren avstängda men chatten är fortfarande aktiv.
 
-| Test | Förväntat resultat |
+**Testa i webbläsaren** med `npm run game`. Använd två flikar, eller öppna två fönster sida vid sida:
+
+| Gör så här | Förväntat resultat |
 | --- | --- |
-| En tredje spelare försöker gå med. | Spelaren får besked att rummet är fullt. |
-| Ett ord som inte finns på spelplanen skickas. | Ingen poäng och ingen ändring på spelplanen. |
-| Två spelare skickar samma aktiva ord nästan samtidigt. | Bara en får poäng. Samma ersättningsord visas i båda flikarna. |
-| Ett ord skickas efter sluttiden. | Servern avvisar svaret, även om klienten ännu inte visar resultatet. |
-| En spelare stänger sin flik. | Den andra får besked i chatten och spelplanen går tillbaka till vänteläget. |
-| Klienten skickar ogiltig JSON eller en okänd typ. | Den får ett felmeddelande; giltiga meddelanden fortsätter fungera. |
+| Öppna en tredje flik och försök gå med. | Den tredje spelaren får besked att rummet är fullt. |
+| Skriv ett ord som inte finns på spelplanen. | Ingen poäng och ingen ändring på spelplanen. |
+| Skriv samma aktiva ord i båda flikarna och skicka båda svaren. | Bara en får poäng. Samma ersättningsord visas i båda flikarna. |
+| Vänta på slutsignalen och skicka sedan ett chattmeddelande. | Svarsfältet är avstängt, men meddelandet kommer fram. |
+| Stäng en av de två spelarnas flikar. | Den andra får besked i chatten och spelplanen går tillbaka till vänteläget. |
+
+**Testa utan gränssnittet** med `npm test` i `examples/ordpop/`. Testerna startar egna servrar på lediga portar. Läs `ordpop.test.js` för att se vad som kontrolleras:
+
+| Test | Vad du lär dig av det |
+| --- | --- |
+| Samma ord från två anslutningar | Bara ett svar godkänns och den sammanlagda poängen går upp exakt en gång. |
+| Svar precis vid sluttiden samt svar efter att matchen är slut | Svaret stängs ute av spelreglerna även om en klient skulle kunna skicka det. I webbläsaren ser du främst att fältet stängs av. |
+| Ogiltig JSON följd av ett giltigt chattmeddelande | Servern skickar ett felmeddelande men nästa giltiga meddelande kommer fortfarande fram. Lägg gärna till ett test för en okänd `type` och kontrollera att även den avvisas. |
 
 <details>
 <summary>Ledtråd till samtidighetstestet</summary>
 
-Öppna två fönster sida vid sida, fyll i samma ord i båda och skicka det från båda så tätt du kan. Kontrollera summan av poängen, inte vilken flik som vann. Kör även `npm test` i projektmappen: referensens automatiska test skickar samma ord från två anslutningar och kontrollerar resultatet.
+Fyll i ordet i båda fönstren innan du skickar något. Skicka svaren så tätt du kan. Kontrollera summan av poängen, inte vilken flik som vann: om ordet var värt 2 poäng ska summan öka med 2, inte 4.
 
 </details>
 

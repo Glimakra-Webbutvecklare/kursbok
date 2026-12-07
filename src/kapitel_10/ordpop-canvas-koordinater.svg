@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 314" role="img" aria-labelledby="title desc">
+  <title id="title">Koordinater för tre ballonger på en Canvas</title>
+  <desc id="desc">Origo ligger uppe till vänster. X ökar åt höger och y nedåt. Ballongernas centrum har x 120, 360 och 600, alla med y 92.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#344763"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="818" height="312" rx="8" fill="#fafbff" stroke="#abb6c9"/>
+  <g transform="translate(54 48)" font-family="system-ui, sans-serif" font-size="19" fill="#182030">
+    <rect width="720" height="210" fill="#fff" stroke="#abb6c9"/>
+    <g stroke="#344763" stroke-width="2" marker-end="url(#arrow)">
+      <path d="M0 0H734"/>
+      <path d="M0 0V229"/>
+    </g>
+    <text x="-9" y="-12">(0, 0)</text>
+    <text x="739" y="6">x</text>
+    <text x="-5" y="249">y</text>
+    <text x="-10" y="98" text-anchor="end">92</text>
+    <g stroke="#647594" stroke-dasharray="5 5">
+      <path d="M0 92H600"/>
+      <path d="M120 0V161M360 0V161M600 0V161"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="120" y="-12">120</text>
+      <text x="360" y="-12">360</text>
+      <text x="600" y="-12">600</text>
+      <text x="120" y="188">slot 0</text>
+      <text x="360" y="188">slot 1</text>
+      <text x="600" y="188">slot 2</text>
+    </g>
+    <g stroke="#647594">
+      <ellipse cx="120" cy="92" rx="104" ry="56" fill="#c8edff"/>
+      <ellipse cx="360" cy="92" rx="104" ry="56" fill="#dfd4ff"/>
+      <ellipse cx="600" cy="92" rx="104" ry="56" fill="#ffdca8"/>
+    </g>
+    <g stroke="#647594" stroke-dasharray="5 5">
+      <path d="M16 92H224M256 92H464M496 92H704"/>
+      <path d="M120 36V148M360 36V148M600 36V148"/>
+    </g>
+    <circle cx="120" cy="92" r="5"/>
+    <circle cx="360" cy="92" r="5"/>
+    <circle cx="600" cy="92" r="5"/>
+  </g>
+</svg>
