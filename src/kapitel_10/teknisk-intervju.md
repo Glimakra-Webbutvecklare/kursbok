@@ -4,7 +4,7 @@ Utgå från det spel du har byggt. Öppna vid behov två flikar och visa vad som
 
 ## 1. Varför använder ni WebSockets?
 
-**Stöd:** När någon tar en ballong måste servern kunna uppdatera båda flikarna, även den som inte just har skickat något. Båda sidor använder samma öppna anslutning. För en resultatsida som bara ska läsa uppdateringar skulle SSE kunna räcka.
+**Stöd:** När någon tar en ballong måste servern kunna uppdatera båda flikarna, även den som inte just har skickat något. Varje flik kan både skicka och ta emot meddelanden över sin öppna WebSocket-anslutning. Med vanlig HTTP skulle den andra fliken behöva skicka en ny förfrågan för att få den ändrade spelplanen.
 
 **Följdfråga:** Betyder HTTP att en ny nätverksanslutning alltid skapas för varje förfrågan? Nej, HTTP kan återanvända anslutningar. Skillnaden här gäller hur meddelanden initieras.
 

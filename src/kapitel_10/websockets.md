@@ -2,34 +2,32 @@
 
 I Ordpop måste servern kunna tala om för båda spelarna att en ballong har försvunnit, även om bara en av dem skickade ett svar. En **WebSocket** är en långlivad anslutning som låter båda sidor skicka meddelanden när de har något att säga.
 
-## HTTP, WebSockets och SSE
+## Vanlig HTTP jämfört med WebSockets
 
-Med vanlig HTTP startar klienten en förfrågan och servern svarar. Flera förfrågningar kan återanvända samma nätverksanslutning; det är inte samma sak som att servern får skicka fristående meddelanden när den vill. Du kan fråga efter uppdateringar med jämna mellanrum (*polling*), men varje fråga får ett eget svar även om inget har hänt. Med [Server-Sent Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) kan servern strömma uppdateringar till klienten via HTTP. Det kan räcka för en resultattavla som bara läser data. WebSockets passar här eftersom båda sidor ofta behöver skicka nya meddelanden.
+Tänk dig att Ada tar en ballong och att Bo ska se den nya spelplanen:
 
-Så här skiljer sig riktningarna åt. Läs diagrammet uppifrån och ned. WebSocket-delen visar vad som kan hända **efter** att anslutningen har öppnats.
+- **Vanlig HTTP:** Bos webbläsare skickar en förfrågan om spelplanen och servern svarar. Om Ada tar en ballong efter svaret får Bo inte veta det förrän hans webbläsare frågar igen.
+- **WebSockets:** Servern skickar den nya spelplanen direkt till Bos webbläsare över den öppna anslutningen, utan att Bo behöver fråga. Bo kan också skicka sin nästa gissning över samma anslutning.
+
+Läs diagrammet uppifrån och ned. Lägg märke till **vem som skickar nästa meddelande** efter att Ada har tagit ballongen. Skillnaden är inte att HTTP alltid öppnar en ny nätverksanslutning – den kan återanvändas – utan vem som tar initiativet till uppdateringen.
 
 ```mermaid
 sequenceDiagram
-    participant K as Webbläsare
+    participant B as Bos webbläsare
     participant S as Server
     rect rgb(128, 128, 128, 0.1)
-        Note over K,S: HTTP med polling
-        K->>S: Har något ändrats?
-        S-->>K: Nej
-        K->>S: Har något ändrats nu?
-        S-->>K: Ja, här är den nya poängen
+        Note over B,S: Vanlig HTTP – webbläsaren frågar igen
+        B->>S: Hämta spelplanen
+        S-->>B: Spelplanen
+        Note over S: Ada tar en ballong
+        B->>S: Hämta spelplanen igen
+        S-->>B: Uppdaterad spelplan
     end
     rect rgb(128, 128, 128, 0.1)
-        Note over K,S: SSE över HTTP
-        K->>S: Öppna en ström med uppdateringar
-        S-->>K: Här är den nya poängen
-        S-->>K: Matchen är slut
-    end
-    rect rgb(128, 128, 128, 0.1)
-        Note over K,S: Öppen WebSocket
-        K->>S: Jag gissar på sol
-        S-->>K: Här är den nya spelplanen
-        S-->>K: Matchen är slut
+        Note over B,S: Öppen WebSocket – servern skickar direkt
+        Note over S: Ada tar en ballong
+        S-->>B: Uppdaterad spelplan
+        B->>S: Jag gissar på sol
     end
 ```
 
