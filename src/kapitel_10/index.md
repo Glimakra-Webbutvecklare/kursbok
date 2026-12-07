@@ -2,6 +2,10 @@
 
 Öppna samma spel i två flikar. Skriv ett av orden på spelplanen i den ena. Ballongen försvinner i **båda** flikarna, men bara en spelare får poäng. Varför måste servern avgöra vem som hann först? Det är frågan du ska kunna besvara när du har byggt **Ordpop**.
 
+![Ordpop under en pågående match: spelplan med tre ordballonger, nedräkning, poänglista och en separat spelchatt.](ordpop-match.png)
+
+*En match sedd från Adas flik. Hon har just fått två poäng för ett rätt svar. Till vänster skickar spelarna ordsvar; till höger chattar de utan att påverka poängen.*
+
 ## Spelet
 
 Två spelare går med med varsitt visningsnamn. De kan chatta medan de väntar, under matchen och efter resultatet. När båda är med startar en runda på 60 sekunder. Tre ballonger visas på spelplanen, en per svårighetsnivå:
@@ -36,7 +40,9 @@ Du behöver kunna grunderna i JavaScript, funktioner, arrayer, DOM-händelser oc
 
 ## Starta kursprojektet
 
-I kursbokens källrepo ligger referensprojektet i `examples/ordpop/`. Du kan klona [kursbokens repo](https://github.com/Glimakra-Webbutvecklare/kursbok) eller hämta det som ZIP via GitHub. Kör sedan från repots rot:
+I kursbokens källrepo ligger [referensprojektet `examples/ordpop/`](https://github.com/Glimakra-Webbutvecklare/kursbok/tree/main/examples/ordpop). Du kan klona [kursbokens repo](https://github.com/Glimakra-Webbutvecklare/kursbok) eller hämta det som ZIP via GitHub. **Vill du prova spelet på bilden direkt?** Byt `npm run echo` mot `npm run game` nedan. Öppna sedan adressen i två flikar och gå med under varsitt namn. Börja med `npm run echo` om du vill följa kapitlet steg för steg.
+
+Kör från repots rot:
 
 ```bash
 cd examples/ordpop
